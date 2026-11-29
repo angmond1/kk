@@ -173,7 +173,7 @@ C.rd_UseType_onitemchanged.call(C, rdUseType, {fromobject:rdUseType, postvalue:"
 
 ##### ⭐ 2026-11-10 변경 — KIST 미참여자는 내부란 (재무팀 안내 「'내부 미참여자' 입력 방식 변경」)
 - 현행: **KIST 직원 미참여자 → 내부란에 넣고 참여 여부에서 '미참여자' 선택**. 외부기관 미참여자는 기존과 같이 외부란. 사유: 내부 직원의 출장 식비 공제 확인. 적용: **2026-11-10 신규 작성 지급신청서부터**(작성일 기준).
-- ⚠️ **아직 실측 전** — 첫 작성 때 아래 정찰로 확인하고 이 절을 고친다(그 전까지 추측으로 컬럼을 채우지 않는다):
+- 2026-11-29 확인: 내부 grid 에 `PROJJOINYN` 칸이 있고, 참여연구원은 등록 때 `Y` 로 자동 채워진다(코드표 `ds_codeFAM006`). **미참여 직원 등록(②·③)은 아직 실측 전** — 그 경우가 처음 나오면 아래 정찰로 확인하고 이 절을 고친다(그 전까지 추측으로 컬럼을 채우지 않는다):
   ```js
   // 회의록 팝업 C 가 열린 상태에서: 내부 grid 컬럼과 코드표 데이터셋 찾기
   const g=C.ds_datagrid1, cols=[]; for(let i=0;i<g.getColCount();i++) cols.push(g.getColID(i));
@@ -206,7 +206,7 @@ C.ds_datagrid1_oncolumnchanged.call(C, g, {columnid:"KORNM", row:r});
 //  (b) 참여연구원 아님 → (11-09 이전 실측) gfn_msg "본 계정의 참여연구원이 아닙니다…" + 행은 이름만 남음 → 현행은 내부란에 두고 참여 여부 '미참여자'(11-10 절 정찰로 동작 확인)
 //  (c) 검색결과 여러 행 → popupframes.pop_fam_0703_02_4 열림. P.ds_datagrid1 (KORNM/PAYNO/DEPTNM/EMPLCLSNM/PARTIYN/DUPLICATE_EAT_YN)
 //      에서 고를 행을 set_rowposition → P.datagrid1_oncelldblclick.call(P,P.datagrid1,{}) (= gfn_popupClose(행객체))
-//      같은 사람이 여러 행(조인 중복)이면 아무 행이나, 동명 2인(예 학생연구원 PARTIYN Y / 별정직 N)이면 PARTIYN='Y' 쪽.
+//      ⚠️ 같은 사람이 여러 행이면 "조인 중복"이 아니라 출장 식비 공제(수입의뢰) 건마다 한 행일 수 있다 → 아래 「출장 중 식비 공제 행」 절. 동명 2인(예 학생연구원 PARTIYN Y / 별정직 N)이면 PARTIYN='Y' 쪽.
 ```
 - ⚠️ **한 명씩 순차로**(등록 → 3초 → 결과 확인 → 다음). 여러 명을 한 루프에서 돌리면 팝업 open/close 가 겹쳐 결과가 뒤섞인다(2026-09-24 실측: 일부 NORES·오배정).
 - `javascript_tool` 에서 이 호출을 식의 마지막 값으로 두면 `Object reference chain is too long` 오류가 나지만 **호출 자체는 실행된다** → 끝에 `'ok'` 같은 문자열을 두고, 다음 호출에서 상태를 읽는다.
@@ -215,6 +215,19 @@ C.ds_datagrid1_oncolumnchanged.call(C, g, {columnid:"KORNM", row:r});
 검색결과/등록행의 `DUPLICATE_EAT_YN` 이 `'N'` 이 아니면 그 사람이 **같은 날 다른 회의비 회의록에 이미 참석자로 등록**돼 있다
 (예 `사용시간 : 12:21 / 계정 : 2N11111 / 적요 : … / 목적: … / 인원: 김키키 외 N명`). gfn_msg 로 "…중복인 경우 제외바랍니다" 가 뜬다.
 → **저장하지 말고 사용자에게 그 내용을 그대로 보여주고 결정을 받는다**(제외 / 유지 / 중단). 발의자·카드책임자여도 제외될 수 있고, 제외하면 적요 `김키키 외 N명` 의 대표자를 남은 첫 참석자로 바꾼다.
+
+##### ⭐ 출장 중 식비 공제 행 — 같은 사람이 여러 행 (2026-11-29 해외출장 2건 실측)
+- 사원검색 `pop_fam_0703_02_4` 는 `OpenInPeoplePopup` 이 넘기는 **`USEDYMD`(카드 사용일자) 기준**으로 그날의 출장·식비 공제 정보를 붙여 돌려준다. 그날 수입의뢰(식비 반납)가 N건이면 **같은 사람이 N행**(화면 「내부참석자조회」 총 N건), 행마다 `INCOMEAMT`(예 `35561원`)가 들어 있다. 고른 행의 `INCOMEAMT`·출장 정보가 회의록 내부 행에 복사된다(`fn_popupAfter`).
+- **회의비 건마다 서로 다른 행을 고른다**(같은 날 2건이면 1건째 = 1번 행, 2건째 = 2번 행). 두 행은 화면상 값이 같아 어느 수입의뢰서인지 구별되지 않으므로, 고른 행 번호를 건별로 기록해 완료 보고에 적는다.
+- ⚠️ **해외 결제는 카드 사용일자가 한국시간**이라 현지 회의일과 하루 어긋날 수 있다(현지 11-14 점심 → 카드 11-15). 그러면 검색이 1행·공제 없음으로 **자동 반영**돼 `INCOMEAMT` 가 빈다(팝업이 안 떠서 모르고 지나감). → 출장 중 회의비는 등록 뒤 내부 행 `INCOMEAMT` 를 확인하고, 비었으면 **현지 회의일로 다시 검색**해 고른다:
+  ```js
+  C.ds_datagrid1.set_rowposition(r);
+  C.gfn_openPopup('pop_fam_0703_02_4','mis.fam::pop_fam_0703_02_4.xfdl',
+    {USEDYMD:'<현지 회의일 YYYYMMDD>', CARDUSEMGRNO:C.ds_param.getColumn(0,'CARDUSEMGRNO'), KORNM:'<이름>', BUDGSBJCD:C.ds_search.getColumn(0,'BUDGSBJCD')},
+    'width=1140,height=311,top=300,autosize=false','');
+  // ⏱ 3~4초 → P.ds_datagrid1 행 확인 → 건별로 다른 행 set_rowposition → P.datagrid1_oncelldblclick.call(P,P.datagrid1,{}) → C.doSave() → 다시 열어 INCOMEAMT 확인
+  ```
+- 휴일(토·일) 사용이면 회의록 저장 때 "증빙 첨부에 휴일사용 내부품의서를 추가하세요 … 해외출장사용일 경우 해외출장신청서를 추가하세요" 로 막힌다 — **파일 이름에 `해외출장신청서` 가 그대로 들어 있어야** 통과한다(`해외출장파견신청서.pdf` 는 불통과). 원본은 두고 `휴일사용_해외출장신청서.pdf` 로 복사해 첨부한다.
 
 ##### 외부 등록 (외부기관 소속만)
 ```js

@@ -12,7 +12,7 @@
 
 ## Chrome MCP 절차 (재사용 JS)
 
-**0. 진입** — SKILL 대로 **chrome-devtools 창**(첨부까지 한 채널): `list_pages` → `navigate_page`(위 URL; 세션 없으면 먼저 `e.kist.re.kr` 로그인) → `wait_for` 7s → 제목 "검수신청관리" 확인. 도구 매핑은 `../../_shared/nexacro_file_upload.md` §4-6. (Claude in Chrome 으로 시작하면 첨부 단계에서 다시 로그인·재입력해야 한다.)
+**0. 진입** — SKILL 대로 **Claude in Chrome**(평소 Chrome, 사용자가 `e.kist.re.kr` 로그인해 둔 세션): `navigate`(위 URL) → 7s → 제목 "검수신청관리" 확인. 입력·첨부 모두 이 탭 하나로(첨부 = 아래 '파일첨부 자동화' ★). chrome-devtools 전용 창은 Claude in Chrome 이 없을 때만(도구 매핑 `../../_shared/nexacro_file_upload.md` §4-6).
 
 **1. 팝업 열기** (window.open 후킹 + 검수신청 버튼 클릭)
 ```js
@@ -26,6 +26,7 @@
 })()
 ```
 → wait 9s → 포획 확인: `(()=>{const p=window._popupWin; return p&&!p.closed&&p.application.popupframes.mcs_0003_pop2 ? 'OK '+p.document.title : 'no popup';})()`
+- 두 번째 건부터는 클릭 전에 `window._popupWin=null` 로 비워 두고(직전 건의 닫힌 창과 헷갈리지 않게), 포획 뒤 **새 창인지 확인**한다: `ds_main_PRCT_INFO.CCK_DTM` 이 비었고 `fileDiv1.ds_files` 가 0행이어야 입력 시작(2026-11-29). 9초로 모자라면 1초 간격으로 `popupframes.mcs_0003_pop2.form.ds_main_NOT_ASST_INFO` 가 생길 때까지 확인한 뒤 1~2초 더 기다린다.
 
 **2. 공통정보 + 물품 입력** (비자산 예시 — ⚠️ 승인번호 input06 절대 입력 금지)
 ```js
@@ -102,7 +103,18 @@
 ## 파일첨부 자동화 (2026-06-07 codex 실증 패턴 B / 2026-06-19 chrome-devtools-mcp 단일채널 ★권장)
 공통 가이드: [`../../_shared/nexacro_file_upload.md`](../../_shared/nexacro_file_upload.md) **§4 패턴 B** + **§4-6 chrome-devtools-mcp 단일채널**.
 
-**★ 권장 — chrome-devtools-mcp 한 채널로 입력·첨부·신청** (Claude in Chrome 은 팝업이 별도 window 라 첨부 불가). chrome-devtools-mcp 자체 **격리 Chrome** 에 **사용자가 KIST 1회 로그인**(방법 A) 후: `navigate_page`(mcs_0003) → `evaluate_script`(button1 클릭) → `list_pages`/`select_page`(mcs_0003_pop2 page) → `evaluate_script`(입력: `application.popupframes.mcs_0003_pop2.form`) → `take_snapshot`(`btn_selectFiles` "파일추가" uid) → `upload_file`(파일별).
+**★ 권장 — Claude in Chrome 한 채널, 첨부 input 을 부모 탭으로 옮기기** (2026-11-29 실증 5건·26파일, kk-rdp 와 같은 방식). 팝업이 별도 window 라 그 안의 input 은 `find` 로 안 잡히지만, input 노드를 부모 탭 `document.body` 로 옮기면 이벤트 연결이 따라와 `file_upload` 가 그대로 `fileDiv1.ds_files` 에 들어간다.
+```js
+// 1) 노출 (부모 탭에서 실행)
+const form=window._popupWin.application.popupframes.mcs_0003_pop2.form, inp=form.fileDiv1.extUp._input_node;
+window.__kkOrig={id:inp.id,style:inp.getAttribute('style'),parent:inp.parentNode,next:inp.nextSibling};
+inp.id='kk_file_input'; inp.setAttribute('aria-label','kk file upload'); inp.removeAttribute('disabled');
+Object.assign(inp.style,{position:'fixed',left:'20px',top:'20px',width:'260px',height:'40px',opacity:'1',display:'block',zIndex:'2147483647',background:'white'});
+document.body.appendChild(inp); window.__kkInp=inp; 'exposed'
+```
+2) `find("kk file upload input")` → ref → `file_upload(ref, [절대경로…])`(로컬 경로 그대로, 한 호출 합계 10MB 미만 — 증빙 1건 묶음이면 한 번에) → 3초 → `form.fileDiv1.ds_files` 행 수 = 기대 개수, tmHeader `I` 확인 → 3) 원위치: `__kkOrig.parent.insertBefore(inp, __kkOrig.next)`(또는 appendChild) + id·style 복원 + aria-label 제거. 신청(저장) 때 서버로 올라간다(`gfn_upload` 따로 부르지 않음).
+
+**대안 — chrome-devtools-mcp 한 채널** (Claude in Chrome 이 없을 때). chrome-devtools-mcp 자체 **격리 Chrome** 에 **사용자가 KIST 1회 로그인**(방법 A) 후: `navigate_page`(mcs_0003) → `evaluate_script`(button1 클릭) → `list_pages`/`select_page`(mcs_0003_pop2 page) → `evaluate_script`(입력: `application.popupframes.mcs_0003_pop2.form`) → `take_snapshot`(`btn_selectFiles` "파일추가" uid) → `upload_file`(파일별).
 - **⚠️ `upload_file` 은 cwd(workspace root) 안 파일만** 허용 → 증빙이 cwd 밖(예 다른 드라이브의 증빙 폴더)이면 **cwd 하위로 복사 후** 그 경로로(파일명 연속공백은 wildcard). `tmHeader=I` → 신청 시 함께 서버 업로드. 자세히 §4-6.
 
 (Claude in Chrome `_popupWin` 경로로 **입력만** 하던 옛 방식도 유효하나 그땐 첨부는 사용자 수동.) mcs_0003_pop2 는 `window.open` 으로 **부모 탭과 다른 chrome page** 라, A 패턴(부모에 임시 버튼 + extUp.addFiles()) 은 **실패한다** — chooser 가 부모 page 에서 발생해 팝업 form 에 안 묶임.

@@ -35,14 +35,14 @@ KIST 통합정보시스템의 **소액검수신청 (검수신청관리, `mcs_000
 
 ## ⛔ 안전장치 (항상 지킬 것)
 이 규칙들은 KIST 포털 정책과 직결되니 예외 없이 지킨다.
-- **신청(저장)은 사용자 본인** confirm 후. 결재성 저장은 본인 원칙. **파일첨부는 자동화 가능** (2026-06-07 codex + 2026-06-19 chrome-devtools-mcp 단일채널 실증): mcs_0003_pop2 는 `window.open` 별도 chrome page → 공통 가이드 [`../_shared/nexacro_file_upload.md`](../_shared/nexacro_file_upload.md) **§4 패턴 B + §4-6**. **★권장 = chrome-devtools-mcp 한 채널**(자체 격리 Chrome 에 KIST 1회 로그인 후 `navigate_page`/`select_page`/`take_snapshot`→`upload_file`). ⚠️ `upload_file` 은 **cwd workspace root 안 파일만** → 증빙이 밖(`D:\…`)이면 cwd 하위로 복사. 컴포넌트 = `fileDiv1`. 상세: `references/mcs0003_fields.md` "파일첨부 자동화" 절.
+- **신청(저장)은 사용자 본인** confirm 후. 결재성 저장은 본인 원칙. **파일첨부는 자동화 가능** (2026-06-07 codex + 2026-06-19 chrome-devtools-mcp 단일채널 실증): mcs_0003_pop2 는 `window.open` 별도 chrome page → 공통 가이드 [`../_shared/nexacro_file_upload.md`](../_shared/nexacro_file_upload.md) **§4 패턴 B + §4-6**. **★권장 = Claude in Chrome(평소 Chrome, 이미 로그인된 세션)** — 팝업의 첨부 input(`fileDiv1.extUp._input_node`)을 부모 탭으로 옮겨 노출 → `find` → `file_upload`(로컬 경로, 호출당 10MB 미만) → 원위치(2026-11-29 5건 26파일 실증). chrome-devtools-mcp 단일채널도 여전히 가능(⚠️ `upload_file` 은 cwd 안 파일만). 상세: `references/mcs0003_fields.md` "파일첨부 자동화" 절.
 - **개인정보는 `~/.claude/kiki/kiki.config.json`(공통)·`kk-inspect.config.json`(고유) — repo 밖 — 에만** 둔다. 이름·사번·연락처·행정원 등은 config에서 읽고, 화면·로그·이 skill 파일에 적지 않는다.
 - 계좌·카드번호 등 금융정보는 사용자가 직접. skill이 입력하지 않는다.
 - **화면은 한글이름(코드)** 로 부른다 — 소액검수신청(mcs_0003), 카드영수증조회(fam_0711). 내부 코드만 단독으로 쓰지 않는다. (`references/screen_codes.md`)
 - 형제 공통 규약 `../_shared/security_policy.md` 준수 — credential·개인식별자 skill 텍스트 금지, 모든 쓰기 confirm 후, config·token 은 `~/.claude/kiki/`(repo 밖)+gitignore.
 
 ## 환경 전제
-- **환경 점검은 [`../_shared/environment_setup.md`](../_shared/environment_setup.md) 0단계를 따른다** — **Claude 전용 새 Chrome 창**(chrome-devtools-mcp 한 채널로 입력·첨부·신청 전부; 별도 window 팝업 mcs_0003 은 이걸로만 첨부 — 미등록 시 입력까지만·첨부는 사용자 수동, `../_shared/nexacro_file_upload.md` §4-6) + **그 창에서 통합정보 SSO 로그인 한 번 더**(포탈 `e.kist.re.kr` → 업무화면 `p.kist.re.kr:8081`; 평소 Chrome 의 로그인은 넘어오지 않는다고 미리 안내, 본인 로그인·Claude 자동로그인 금지) + KIST 사내망(밖이면 VPN). python `Pillow`(+ pdf→jpg 시 `PyMuPDF`)는 **증빙 변환 직전에** 확인·설치. 토큰 불요. **조회·입력·첨부는 자동, 최종 신청은 사용자 confirm.**
+- **환경 점검은 [`../_shared/environment_setup.md`](../_shared/environment_setup.md) 0단계를 따른다** — **평소 Chrome(Claude in Chrome) 한 채널로 입력·첨부까지**(2026-11-29 실증: 별도 window 팝업도 input 을 부모 탭으로 옮겨 첨부, `references/mcs0003_fields.md`). 사용자가 포탈 `e.kist.re.kr` 에 로그인해 두면 업무화면 `p.kist.re.kr:8081` 은 그대로 열린다(본인 로그인·Claude 자동로그인 금지). Claude in Chrome 이 없을 때만 chrome-devtools-mcp 전용 창(그 창에서 로그인 한 번 더). + KIST 사내망(밖이면 VPN). python `Pillow`(+ pdf→jpg 시 `PyMuPDF`)는 **증빙 변환 직전에** 확인·설치. 토큰 불요. **조회·입력·첨부는 자동, 최종 신청은 사용자 confirm.**
 - 공통 개인정보(이름·사번·연락처·위치·담당 행정원·참여과제)는 `~/.claude/kiki/kiki.config.json` 에서 읽는다 → `../_shared/personal_config.md`.
 
 ---
@@ -58,6 +58,7 @@ KIST 통합정보시스템의 **소액검수신청 (검수신청관리, `mcs_000
 - `user`: 이름 · 사번(6자리) · 연락처
 - `location`: 지역(본원=`LABT_00` / 강릉=`LABT_01` / 전북=`LABT_02`) → 건물(`references/code_tables.md` → `BD_xxx`) → 호실. **첫 실행 때 반드시 한 번 확인**(템플릿은 비어 있음 — 강릉·전북 사용자가 본원으로 신청되는 일 방지). 2-6 확인표에도 지역·건물·호실을 함께 보여준다.
 - `payment_admin.name`: 지급신청 담당 연구행정원(검수창 자동검색용)
+- ⭐ **`location` 건물·호실이나 `payment_admin` 이 비었으면 묻기 전에 지난 신청에서 찾는다**(2026-11-29): 검수신청관리 목록을 1년 이상 조회(`ds_search.STRT_DT` 를 당겨 `btn_search`) → 최근 건들의 `LABT_NM`·`BD_ROOM_NM`·`FNSH_PTT_USER_NM` 이 일관되면 그 값을 쓰고(건물 코드는 `code_tables.md`), 2-6 확인표에 보여 준 뒤 config 에 저장. 제각각이면 그때 묻는다. 같은 목록으로 이번 금액이 이미 신청됐는지도 대조한다.
 - `projects`: **(자동)** 통합정보 프로젝트(연구관리) 화면에서 참여 과제(번호+명) 수집. "과제 갱신" 시 재수집.
 
 kk-inspect 고유(`kk-inspect.config.json`): **검수 파일 폴더**(기본 `{kiki_root}\inspect`, 예 `C:\kiki\inspect` / macOS·Linux `~/kiki/inspect`).
@@ -71,7 +72,7 @@ kk-inspect 고유(`kk-inspect.config.json`): **검수 파일 폴더**(기본 `{k
 증빙이 모인 폴더(기본 `{kiki_root}\inspect`)를 기준으로 아래 흐름을 따른다. 결제건이 여러 개면 **하나씩 순차** 처리한다.
 
 ### 2-1. 증빙 파악
-폴더의 PDF(세금계산서·거래명세서·카드영수증)를 읽어 **품목·규격·수량·단가·합계·거래일·거래처**를 추출한다. 품명/수량/단위 규칙은 `references/evidence_rules.md`.
+폴더의 PDF(세금계산서·거래명세서·카드영수증)를 읽어 **품목·규격·수량·단가·합계·거래일·거래처**를 추출한다. 품명/수량/단위 규칙과 **증빙 정리**(워드 속 제품사진 → 품목별 jpg, 세금계산서·거래명세서 날짜 이름, 사용자 폴더에 저장)는 `references/evidence_rules.md`.
 
 ### 2-2. 세금계산서 vs 카드결제 분류 + 원화 확정
 - **세금계산서 건**: 세금계산서의 **합계금액(공급가액+VAT)** 이 원화 취득가액.
@@ -99,7 +100,7 @@ kk-inspect 고유(`kk-inspect.config.json`): **검수 파일 폴더**(기본 `{k
 결제건이 더 있으면 2-1로 돌아가 순차 처리한다. 검수창 팝업은 한 건 저장 시 닫히므로 다음 건은 팝업 열기부터 다시 한다.
 
 ### 2-9. 폴더 정리
-모든 건 완료 후, 폴더의 파일들을 **`{kiki_root}\inspect\{yymmdd}`** 로 옮길지 물어본다. 승인하면 **폴더구조·파일명을 그대로 유지**한 채 이동한다. (yymmdd는 처리일.)
+사용자가 자기 증빙 폴더(예: 드라이브의 월별 명세서 폴더)를 지정해 작업했으면 **그 폴더에 그대로 둔다** — 옮기자고 묻지 않는다(2026-11-29 사용자 지정). 기본 폴더 `{kiki_root}\inspect` 에서 작업한 경우만, 모든 건 완료 후 **`{kiki_root}\inspect\{yymmdd}`** 로 옮길지 물어보고 승인하면 **폴더구조·파일명을 그대로 유지**한 채 이동한다. (yymmdd는 처리일.) Claude 가 만든 중간 사본(작업 폴더 복사본 등)은 원본과 같은지 대조한 뒤 지운다.
 
 ---
 
