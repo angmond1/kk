@@ -8,14 +8,14 @@
 ## ⚡ 0-0. 실전 작업 순서 (2026-07-07 시행착오 총정리 — 이대로만 하면 재작업 없음)
 아래 원칙을 어겨서 **신청서 전체를 재작성**하고 한참 헤맸다. 다음엔 처음부터 이 순서로:
 
-1. **⭐ 첨부 파일이 있으면 처음부터 `chrome-devtools` MCP 로 시작** (기존 Claude-in-Chrome 창에서 작성하다 첨부 단계에서 갈아타지 말 것 — 이번 최대 낭비).
-   - 이유: Claude-in-Chrome `file_upload` 는 **세션공유 파일만** 허용 → 로컬 증빙 첨부 불가. 뒤늦게 chrome-devtools 로 옮기면 **로그인·신청서 작성을 처음부터 다시** 하게 됨. 세금계산서는 항상 첨부가 있으니 **기본이 chrome-devtools**. (첨부 없는 단순 조회만 Claude-in-Chrome 무방.)
-   - chrome-devtools 는 **별도 브라우저**(KIST 로그인 세션 없음) → **사용자가 그 창에서 `e.kist.re.kr` 1회 로그인** 후 진행. 첨부파일은 미리 **cwd(세션 작업폴더) 하위로 복사** + 그림>1.5MB 압축(§9-1-A upload_file workspace 제약).
+1. **⭐ 브라우저는 처음 정한 한 채널로 끝까지** (작성하다 첨부 단계에서 갈아타면 로그인·작성을 처음부터 다시 — 2026-07-07 최대 낭비).
+   - **Claude in Chrome(평소 창)이 기본** (2026-11-30 세금계산서 5건·신청서 2개 작성→첨부→계좌검증→저장 전부 실증): 사용자가 이미 로그인한 창이라 재로그인 불요. `file_upload` 가 **로컬 절대경로(D:\… 사용자 증빙 폴더) 그대로** 받는다 → 사본 복사 불요(§9-1-A 의 Claude in Chrome 절). 확인창은 팝업 창 handle 의 `confirm/alert` 를 잠깐 바꿔 잡는다(§0-1 Claude in Chrome 절).
+   - chrome-devtools MCP 는 Claude in Chrome 이 없거나 막힐 때만: **별도 브라우저**(KIST 로그인 세션 없음) → **사용자가 그 창에서 `e.kist.re.kr` 1회 로그인**, 첨부파일은 **cwd 하위로 복사** + 그림>1.5MB 압축(upload_file workspace 제약), dialog 는 `select_page`+`dialogAction`(§0-1).
 2. **포탈 진입 = `e.kist.re.kr` 먼저 로그인 → 업무화면은 `p.kist.re.kr:8081/nxui/…`** 🔴🔴 **새 브라우저·새 날·정오 이후·`about:blank` 상태에서는 예외 없이 `navigate('https://e.kist.re.kr')` 부터** — 업무화면 딥링크를 먼저 열면 `Your session has expired` alert + 무한 로딩(§0-3)이 되고 사용자가 '같은 실수 또 한다'고 지적한다(2026-09-09·09-12 2회 반복). 판정법: `list_pages` 가 `about:blank` 이거나 마지막 포털 작업이 오늘이 아니면 **세션 없음으로 간주**하고 e.kist.re.kr → 로그인 페이지(nsso)면 사용자에게 로그인 요청 → 포털 메인이 뜨면 그때 딥링크. 딥링크는 *로그인 확인 후*에만. (2026-07 포탈주소 e.kist.re.kr 로 변경, 단 **업무화면 URL 은 p.kist.re.kr:8081 그대로**). 세션 없이 업무화면 바로 열면 `Your session has expired`. ⚠️ `e.kist.re.kr`→`p.kist.re.kr/login.do` 가 **빈 페이지로 멈추면**(자동화 브라우저 SSO 리다이렉트 막힘) 사용자가 직접 포탈 로그인(북마크/주소창) → 메인 뜨면 이어서 진행.
 3. **검수 선행 확인**: 물품 100~300만원(🔴 **VAT 포함 합계 기준**, 사용자 확정 2026-09-17)은 소액검수(mcs_0003) 완료돼 있어야 검수연결 가능. 합계 100만 미만은 검수 없이 비자산으로 저장(§7). 단 **NAS 등 IP 스토리지용 저장장치·정보화기기 자산은 50만원↑이면 자산 검수가 먼저**(PC 부품용 SSD·HDD 는 비자산이라 일반 기준 — `../../_shared/rule_changes.md`). mcs_0003 조회(btn_search)로 금액 매칭해 검수번호 확보, 미검수면 검수부터.
 4. **작성**: fam_0701 → `doNew("N")` → fam_0702. 영수증함 매핑(§2, **금액 유니크면 금액으로·동액 다건이면 `NTS_ISSUEID`(승인번호)로 행 지정** — 같은 거래처 동일금액 주의) → 계정 popBudgList(§5) → 검수연결(§7, **동액이면 popTally 의 `PROD_NM`(품목)으로 검수번호 매칭**) → 통장표기 KIST_(§8) → 사용구분 이체(§6) → **적요 맨 마지막**(§4, doDecision·검수가 적요·사용구분 리셋하므로) → ⭐ **발급일 +1개월 지나 상신하는 건이면 「참고사항」에 지연 사유**(§4-1, 신청서 단위로 2문구 중 1개 랜덤·행마다 재추첨 금지).
 5. **🔴 과제가 다르면 신청서를 나눠라 — 절대 `bt_reset`(초기화)로 이어 만들지 말 것**: 1신청서 저장 후 초기화로 항목 지우고 2신청서 채우면 **1신청서(직전 저장분)가 서버에서 유실**된다(실측: 과제 A 3건 저장·RQST_NO 발급됐으나 유실→재작성). **1신청서 저장 → `bt_close`(창 닫기) → fam_0701 `doNew("N")` 로 새 작성화면** 띄워 2신청서 작성.
-6. **저장**(`bt_save`) → RQST_NO 발급. ⭐ **저장 확인창은 fam_0702 *별도 page* 에서 뜨므로 그 page 를 `select_page` 한 상태에서 명령**해야 `dialogAction:'accept'` 로 자동 처리(§0-1 — page 안 맞으면 timeout·"No open dialog", 그땐 사용자가 화면 확인).
+6. **저장**(`bt_save`) → RQST_NO 발급. (Claude in Chrome 이면 팝업 창 `confirm/alert` 를 잠깐 바꿔 잡고 원복 — §0-1 끝 절.) ⭐ chrome-devtools 면 **저장 확인창은 fam_0702 *별도 page* 에서 뜨므로 그 page 를 `select_page` 한 상태에서 명령**해야 `dialogAction:'accept'` 로 자동 처리(§0-1 — page 안 맞으면 timeout·"No open dialog", 그땐 사용자가 화면 확인).
 7. **첨부**: 저장된 각 행에 세금계산서+거래명세서 → `_input_node` adoptNode + upload_file(§9-1-A). 저장된 신청서 재오픈은 **fam_0701 신청서번호(RQSTMGRNO) 셀 클릭 = `doNew("Y")`**.
 8. **🔴 계좌 실명검증** (상신 필수): **fam_0702 page 를 `select_page` 한 상태(§0-1)에서** `btn_accCstm00` 핸들러를 **`import2` divForm 컨텍스트로** 호출 + `dialogAction:'accept'` → `TRANSFERSTAT_DESC==='정상처리'` 확인(§8-0). ⚠️ `Static00.visible`("계좌번호검증완료")은 **부정확** — 신뢰 금지. 검증 후 **저장**해야 유지(재오픈 시 미저장 검증 리셋). 전각공백/괄호 예금주도 통과.
 9. **결재상신**(`bt_approval`) — ⭐ **사용자가 최종 확인 후 직접 상신한다 (Claude 는 상신하지 않는다, 사용자 지시 2026-07-08)**. ⭐ **신청서 하나가 완성(작성+저장+첨부+계좌검증)될 때마다 사용자에게 "상신하세요" 안내** → 상신 확인 후 다음 신청서로 넘어감 (여러 건 다 만들어놓고 한번에 상신 X → 문제 생기면 두 번 일). fam_0701 조회로 "최종결재자결재대기" 확인. 🔴 **안내 시 반드시 덧붙일 것 — "버튼 누른 뒤 알려주세요, 확인창은 제가 받습니다"**(chrome-devtools 가 dialog 를 가로채 사용자 화면엔 확인창이 안 뜨고 버튼이 먹통처럼 보인다, §0-2).
@@ -30,6 +30,15 @@
   3. **그 page 에서** `evaluate_script`(bt_save / 계좌검증 fire) + **`dialogAction:'accept'`** → 확인창 자동 처리됨. (page 선택돼도 form 은 `window.application.popupframes.fam_0702.form` 로 그대로 접근되고, 없으면 `window.application.mainframe.ChildFrame.form` fallback.)
   4. 서버콜백 지연으로 **남은 alert**(예: 계좌검증 여러 건 중 마지막 1건)가 있어 다음 도구 호출이 **"A dialog is open"** 에러를 내면 → **`handle_dialog('accept')`** 로 처리(fam_0702 page 선택 상태라 이번엔 잡힘).
 - 첨부(`_input_node` adoptNode·snapshot·upload_file)도 fam_0702 page 선택 상태에서 그 page 기준으로 하면 된다(`_input_node.ownerDocument===document` 확인, snapshot uid 도 그 page prefix).
+- ✅ **Claude in Chrome 이면 (2026-11-30 실증)**: fam_0702 창은 탭 그룹 밖이라 도구가 직접 못 잡지만, **부모 탭에서 그 창의 window 를 얻어** `confirm`(true 반환)·`alert`(기록만) 을 저장·계좌검증·`gfn_upload` 동안만 바꿨다가 **곧바로 원복**한다(원복 안 하면 사용자가 누르는 저장·상신의 확인창이 안 뜬다 — §0 실수 TOP 3 과 같은 함정). 잡힌 문구로 결과를 판정(`C:저장하시겠습니까?`→`A:저장 되었습니다.` / `A:예금주명이 확인된 예금주명 : … 업데이트 되었습니다`).
+  ```js
+  var w=window.application.popupframes.fam_0702._getWindow(); var h=w.handle||w._handle;   // 팝업 창 window
+  var o={c:h.confirm,a:h.alert}; window.__dlg=[];
+  h.confirm=function(m){__dlg.push('C:'+m);return true;}; h.alert=function(m){__dlg.push('A:'+m);};
+  /* bt_save fire / 계좌검증 / gfn_upload … await 대기 */
+  h.confirm=o.c; h.alert=o.a;   // ★ 같은 호출 안에서 반드시 원복
+  ```
+  이 방식은 사용자 창의 확인창을 가로채지 않으므로 §0-2 같은 '먹통 버튼' 문제가 없다 — 상신은 사용자가 평소처럼 누른다.
 
 ## ⚡ 0-2. 🔴 chrome-devtools 연결 중엔 *사용자가 직접 누르는* 저장·상신도 멈춘다 (2026-08-04 규명)
 **CDP 가 그 브라우저의 모든 native dialog 를 가로채므로, Claude 조작뿐 아니라 *사용자가 마우스로* 저장·상신을 눌러도 `저장하시겠습니까?` confirm 이 화면에 안 뜬다.** 사용자 눈엔 **버튼이 먹통**으로 보인다(실측 호소: "저장이 안된다"). 화면 입력값은 멀쩡한데 아무 일도 안 일어나는 게 특징.
@@ -44,6 +53,12 @@
 - ✅ **복구 절차**: 사용자 재로그인 → fam_0701 조회 → **신청서번호(RQSTMGRNO) 셀 클릭 = `doNew("Y")`** 로 재오픈 → **계좌검증만 확인**(§8-0, `BANK_DPSTORNM` 빈값이면 재검증 후 저장) → 상신.
 - 장시간 작업은 **정오 전에 저장까지 끝내두면** 세션이 끊겨도 잃는 게 없다.
 - 🔴 **세션 만료 화면 증상 (2026-09-09 실측)**: 딥링크로 fam_0701/fam_0711 을 열면 **`Your session has expired` alert → 닫아도 `데이터 처리중입니다` 스피너가 무한 로딩**. 사용자 눈엔 "에러 팝업 뜨면서 계속 로딩" 으로 보인다(사용자 호소 그대로). 기다려도 절대 안 풀린다 — 서버 지연이 아니라 세션 문제. **대응**: alert 는 CDP 가 가로채므로 `handle_dialog('accept')` 로 닫고 → `navigate('https://e.kist.re.kr')` 로 **SSO 로그인 페이지(nsso.kist.re.kr)** 를 띄워 사용자가 로그인 → 딥링크로 재진입(정상이면 alert 없이 폼 로드). 로그인 여부는 `window.application.mainframe.ChildFrame.form.name==='fam_0701'` 이 25초 내 잡히는지로 판정. ⭐ **SSO 쿠키가 살아 있으면 사용자 재로그인 없이도 `e.kist.re.kr` 경유만으로 업무세션(p.kist.re.kr)이 복구**된다(2026-09-12 실측: 딥링크는 expired, e.kist.re.kr → `Portal(사용자명)` 메인 바로 표시 → 딥링크 정상). 즉 '세션 만료' alert 의 절반은 *로그인 부재* 가 아니라 *업무세션 미수립* — 항상 e.kist.re.kr 부터 가면 그냥 풀린다.
+
+## ⚡ 0-4. 결재상신 때 "팝업차단을 해제하시기 바랍니다" = 광고차단 확장 프로그램 (2026-11-30 규명)
+결재상신(`bt_approval`)은 `gfn_gwCall` 에서 전자결재 창을 띄우기 전에 **빈 시험 창 `window.open("", "", "width=100, height=100")`** 을 열어 보고, `null` 이면 이 안내(`COM_CHK_0098`)를 띄운다 → 결재선 창도 안 열려 상신이 진행되지 않는다.
+- 🔴 **크롬 팝업 허용 목록(`chrome://settings/content/popups`)·크롬 재시작으로는 안 풀린다** — 원인이 크롬 팝업 차단이 아니라 **광고차단 확장 프로그램이 `window.open` 을 감싸 `null` 을 돌려주는 것**(실측: Stands — 감싼 함수에 `stndz.originalWindowOpen`). 사용자에게 크롬 설정부터 시키면 두 번 헛걸음한다.
+- **진단(부모 탭 JS, 1회)**: `var w=window.application.popupframes.fam_0702._getWindow(); var s=String((w.handle||w._handle).open);` → `s` 에 `native code` 가 없고 `stndz`·`adblock`·`popup` 같은 말이 보이면 확장 프로그램이다. (같은 사용자 Chrome 이면 Claude 탭이든 평소 탭이든 똑같이 막힌다.)
+- **안내**: 크롬 오른쪽 위 확장 프로그램(퍼즐) → 그 광고차단 확장 → **`p.kist.re.kr` 에서 사용 안 함(허용 목록)**, `ngw.kist.re.kr`(결재선 창)도 같이. 급하면 `chrome://extensions` 에서 잠깐 끄기. 확장 설정은 사용자가 바꾼다(Claude 가 바꾸지 않음). 신청서는 임시저장 상태라 안전 — 해제 후 fam_0701 에서 그 신청서를 다시 열어 상신.
 
 ## 0. 핵심 함정 (먼저 읽기)
 - **fam_0702는 별도 브라우저 window** (`popup.html?formname=mis.fam::fam_0702.xfdl`) — MCP 탭 그룹 밖이라 스크린샷·픽셀클릭 불가. **부모 탭에서 `window.application.popupframes.fam_0702.form` 으로 JS 제어**(읽기·쓰기 OK), 사용자는 그 창을 눈으로 확인.
@@ -204,7 +219,14 @@ fire(disp,'onkillfocus',{fromobject:disp,fromreferenceobject:disp});   // killfo
 
 ### 9-1. 첨부 자동화
 
-#### ⭐ 9-1-A. chrome-devtools MCP 방식 (2026-07-07 실증 — 10파일 성공, **권장**)
+#### ⭐ 9-1-0. Claude in Chrome 방식 (2026-11-30 실증 — 5행 10파일, **기본**)
+아래 9-1-A 와 같은 `_input_node` adoptNode 를 **부모 탭 문서**로 하고, `upload_file` 대신 Claude in Chrome 도구를 쓴다. 증빙은 **원본 경로 그대로**(사용자 폴더, 사본 불요).
+1. 행 전환(아래 §10 의 확인된 방법) → `ds_files` 0건 확인 → `cur=fu.extUp._input_node` 를 `document.body.appendChild(document.adoptNode(cur))` + `id='kk_file_input'`·보이게.
+2. `find("file input #kk_file_input")` → `file-input` ref → `file_upload(ref, [세금계산서 절대경로, 거래명세서 절대경로])` 한 번에 2개.
+3. 같은 JS 에서 `gfn_upload(...,"fn_endFileCallBack",...)` 을 **`tmHeader` 전부 `S` 될 때까지 최대 3회(6초 간격)**, 그동안 팝업 창 alert 를 잡아 둔다(§0-1). 첫 시도에 `오류가 발생하였습니다. 관리자에게 문의…` alert 가 잡혀도 재시도에서 `S` 가 되면 정상 첨부(2026-11-30 실측 1회) — 판정은 alert 가 아니라 `tmHeader`.
+4. 행마다 ref 가 바뀐다(ref_722→723→724) → 매 행 `find` 다시. 끝나면 input 을 `left:-9999px` 로 숨김. 마지막에 신청서를 닫고 `doNew("Y")` 로 다시 열어 행별 `ds_files`·계좌검증이 남았는지 확인하면 확실하다.
+
+#### 9-1-A. chrome-devtools MCP 방식 (2026-07-07 실증 — 10파일 성공, Claude in Chrome 이 없을 때)
 Claude-in-Chrome `file_upload` 는 **세션 공유 파일만** 허용해 로컬 경로(외부 드라이브·cwd 복사본)까지 거부 → 막힘. **chrome-devtools MCP `upload_file`(filePath 자유, 단 workspace roots=세션 cwd 하위만)로 해결.** fam_0702 는 iframe(`framename=fam_0702`)이라 팝업 요소가 `take_snapshot`(a11y)·메인 `querySelector` 에 안 잡힘 → **`ExtFileUpload.extUp._input_node`(INPUT[file] multiple, 팝업 iframe 소속)를 메인 document 로 `adoptNode` 하면 snapshot 에 `button "파일 선택"` 으로 노출** → 그 uid 로 upload_file.
 ```js
 // 준비: 첨부파일을 cwd 하위(_tmp\attach)로 복사(workspace roots 제약) + 그림>1.5MB Pillow 압축(q85). PDF 10p 미만.
@@ -308,6 +330,7 @@ var rg=f.ds_rqstGrid; rg.set_rowposition(rg.getRowCount()-1);   // 새 행
   - ⚠️ **순서 절대원칙**: `doDecision`(계정)과 검수 dblclick 이 **`COMDSCCONT`(적요)·`RQSTDETLCD`(사용구분)를 리셋**한다 → **적요·사용구분은 계정·검수 다 끝낸 뒤 맨 마지막에** 설정해야 남는다(§4·§6). 통장표기(dpstDispNm)는 영향 없음. (탐색 0, 컴포넌트명·코드 고정.)
 - 첨부는 신청서 단위(모든 건의 세금계산서+거래명세서 함께). **당해연도 세금계산서는 당해연도에** 지급신청. 타인 수신분은 [경영정보>재무>매입(세금)계산서 조회·이관]에서 담당자 이관 후 영수증함 등장.
 - ⚠️⚠️ **다건 적요 함정 (실측, 미해결)**: 행 전환을 `ds_rqstGrid.set_rowposition(N)` 으로 하면 **상세내역(ds_GNL)·적요 컴포넌트가 안 바뀐다**(현재 행 유지) → 그 상태로 적요 set 하면 **엉뚱한 행에 덮어씀**. 행 전환은 **`rqstGrid` 그리드 row-click**(`rqstGrid_oncellclick`, `ei.row=N`, **set_rowposition 먼저 금지**)으로 하고 **매 전환 후 `ds_GNL.RQSTAMT`(금액)로 올바른 행인지 검증**. 단 전환해도 적요 컴포넌트가 새 행 값으로 reload 안 되는 경우가 있고, 저장이 grid(ds_rqstGrid) vs 행별 detail(ds_GNL) 중 무엇을 쓰는지 불확실 → **다건이면 적요만은 저장 직전 화면에서 행별로 직접 확인·입력 권장**. (단건은 §4대로 맨 마지막 1회 set 으로 충분.)
+  - ✅ **2026-11-30 확인된 방법 (5행 문제없음)**: ① **한 행을 끝까지(매핑→계정→검수→통장·사용구분·적요) 마친 뒤 `bt_addRow`** 로 다음 행 — 이렇게 하면 행마다 적요가 제 행에 남는다(저장 전 `ds_rqstGrid` 의 행별 `RQSTAMT·PRCT_NO·RQSTDETLCD·COMDSCCONT` 로 확인, 저장 후 재오픈에서도 유지). ② 저장 뒤 첨부·계좌검증용 행 전환은 **`f.ds_rqstGrid.set_rowposition(i)` 다음에 그리드 `oncellclick` 의 `_user_handlers` 를 fire(`ei.row=i, ei.cell=2, ei.col=2`) + 3초 대기** → `ds_GNL.RQSTAMT` 가 그 행 금액으로 바뀐다. ❌ `f.rqstGrid_oncellclick(...)` 직접 호출(set_rowposition 없이)은 행이 안 바뀌어 3행 모두 마지막 행 값이 읽혔다.
 
 ## 10-1. ⭐ 배치 통합 패턴 — 4건·2신청서를 evaluate ~15턴으로 (2026-09-09 실측)
 `evaluate_script` 1회 한도 45초 안에서 아래처럼 묶으면 건당 1~2배치로 끝난다(이번 4건: 매핑→상신안내까지 신청서1 약 12턴, 신청서2 약 8턴).

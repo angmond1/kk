@@ -31,7 +31,8 @@ description: |
 ## 전제 (환경)
 - **환경 점검은 [`../_shared/environment_setup.md`](../_shared/environment_setup.md) 0단계를 따른다** — **경로별로 쓰는 창이 다르다(사용자에게 먼저 알린다)**:
   - **카드결제건 RPA 업로드(이 문서의 주 경로)** = **평소 쓰는 Chrome 창**(Claude in Chrome 확장; 카드/과제 조회) + **`token.txt`**(Dooray 개인 토큰, `<kiki_root>/token.txt`) + 포탈 `e.kist.re.kr` 로그인 + Dooray 로그인(업로드 결과 확인 페이지). **새 창 없음.**
-  - **세금계산서 직접작성**(`references/tax_invoice_payment.md`) = **Claude 전용 새 Chrome 창**(chrome-devtools-mcp, 첨부 때문) → 그 창에서 포탈 로그인 **한 번 더**(평소 Chrome 로그인은 넘어오지 않는다고 미리 안내). 토큰 불요.
+  - **세금계산서 직접작성**(`references/tax_invoice_payment.md`) = **평소 쓰는 Chrome 창(Claude in Chrome)이 기본** — 첨부는 `file_upload` 가 로컬 경로를 받고, 확인창은 팝업 창 `confirm/alert` 를 잠깐 바꿔 잡는다(2026-11-30 실증, 문서 §0-0 1·§0-1·§9-1-0). Claude in Chrome 이 없을 때만 chrome-devtools 새 창(그 창에서 포탈 로그인 한 번 더). 토큰 불요.
+  - 🔴 결재상신 때 **"팝업차단을 해제하시기 바랍니다"** 가 뜨면 크롬 팝업 설정이 아니라 **광고차단 확장 프로그램**(예: Stands)이 원인 → 그 확장에서 `p.kist.re.kr`·`ngw.kist.re.kr` 허용을 안내(문서 §0-4). 크롬 팝업 허용 목록·재시작은 효과 없음.
   - 공통: KIST 사내망(밖이면 VPN). Python 패키지(`Pillow`·`requests`·Windows 문서 변환 시 `pywin32`)는 **필요한 시점에** 확인·설치. 한글/MS Office 는 증빙이 hwp/docx/xlsx 일 때만 — 없으면 `scripts/convert.py --check` 로 확인 후 LibreOffice(docx/xlsx)·HOP(hwp 열람·PDF 내보내기, https://github.com/golbin/hop) 설치를 **물어본다**(0단계 5).
 - 통합정보(카드·과제) = SSO 세션(토큰 불요) / dooray(업로드) = 개인 토큰. **별개 시스템·별개 인증.**
 - **공통 개인정보**(카드책임자·담당 행정원·참여과제·사번)는 `~/.claude/kiki/kiki.config.json`(Codex 는 `~/.codex/kiki/`) 에서 읽는다 → `../_shared/personal_config.md`.
@@ -68,7 +69,7 @@ description: |
 ---
 
 ## 작업 워크플로 (지급신청 실행)
-> **"세금계산서 처리하자"** → 영수증 폴더(또는 사용자가 준 경로)에서 세금계산서 건만 모은다. 설정 `uploadScope.taxInvoice` 가 true 면 아래 1~8(RPA 업로드), false(기본)면 세금계산서 직접작성(`references/tax_invoice_payment.md`, 새 Chrome 창). 물품 100만원 이상이면 검수(kk-inspect)가 먼저인지 확인한다. 카드 건까지 함께 말하면("지급신청하자") 전부 아래 흐름으로.
+> **"세금계산서 처리하자"** → 영수증 폴더(또는 사용자가 준 경로)에서 세금계산서 건만 모은다. 설정 `uploadScope.taxInvoice` 가 true 면 아래 1~8(RPA 업로드), false(기본)면 세금계산서 직접작성(`references/tax_invoice_payment.md`, 평소 Chrome 창 — Claude in Chrome). 물품 100만원 이상이면 검수(kk-inspect)가 먼저인지 확인한다. 카드 건까지 함께 말하면("지급신청하자") 전부 아래 흐름으로.
 1. **영수증 폴더 스캔** — config `receiptFolder`(또는 사용자 지정 폴더)의 증빙 파일 목록 파악.
 2. **형식 전처리** — `python scripts/convert.py <파일>`(모듈로는 `ensure_uploadable()`) 로 jpg/pdf 보장(이미지→jpg, 여러 쪽 tif→pdf, 문서→pdf). 원본은 그대로 남고 같은 이름이 있으면 `_변환` 이 붙는다(필요 없는 원본 정리는 8 단계에서 confirm 후 `--trash`). **변환 시 "X→Y 변환함" 알림.** 실패 시 수동 안내. 변환 엔진(한글/Office/LibreOffice)이 없으면 `convert.py --check` 로 확인하고 무료 대안 설치를 **물어본다**(0단계 5). Windows 외 OS 는 docx/xlsx→pdf 만 자동(LibreOffice), hwp 는 수동.
 3. **건별 과제·비목 확정 (사용자와 함께)** — 각 증빙에 대해:
@@ -115,7 +116,7 @@ description: |
 - `references/payment_request_manual.md` — ⭐ **재무팀 공식 지급신청 매뉴얼**(Dooray Wiki 원문 스냅샷 + 빠른참조). 비목별 증빙·검수·집행기준·반려사항·계정코드·과세/국외소득 + 첨부양식 10 file_id + 원문 링크. 증빙·검수·반려 점검의 1차 권위(규정 개정 시 원문 링크로 최신 확인).
 - `references/expense_category.md` — 비목 매핑·증빙·한도·파일명·외화·RPA운영 통합(1차 판단).
 - `references/rpa_payment_filing.md` — ⭐ **RPA 지급신청 운영 사양**(재무팀 wiki 「7.RPA 지급신청 안내」 정제). RPA 대상(카드+**세금계산서**)/비대상(회의비·전문가활용·전화료·전기료·도서비·용역·공사)·파일명(카드/세금계산서 국세청승인번호/`_통장사본`/복수`(1)(2)`)·계좌 OCR+자주사용계좌·수행시간(10/15/22시,1건4분)·결재선(신청자→계정책임자전결)·결과(성공=폴더파일삭제/실패=잔존+메일)·실패사례 + 전화료/전문가활용 RPA. **세금계산서도 RPA 대상**(계좌 실명검증을 RPA OCR가 우회).
-- `references/tax_invoice_payment.md` — ⭐ **세금계산서 직접 지급신청서 자동작성**(fam_0701 일반 → fam_0702: 영수증함 매핑·적요·계정 popBudgList·사용구분·검수 연결·통장표기 KIST_·행추가 묶음·첨부·계좌검증·상신까지 **2026-07-08 end-to-end 실증 완료** — WIP 해제). ⭐⭐ **`§0-0 실전 순서` + `§0-1 확인창(dialog) 처리` 먼저 읽기**. 핵심 6: ① **첨부 있으면 처음부터 chrome-devtools**(§0-0 1) ② **과제 다르면 신청서 분리 — `bt_reset` 금지→`bt_close` 후 `doNew`**(§0-0 5·§10) ③ **첨부 = chrome-devtools `upload_file`+`_input_node` adoptNode**(§9-1-A, gfn_upload 후 ds_files=0이면 재시도) ④ **계좌 실명검증 = `import2` divForm 컨텍스트, `TRANSFERSTAT_DESC='정상처리'`**(§8-0, 상신 필수·`Static00` 부정확) ⑤ 🔴 **저장·계좌검증 확인창은 fam_0702 *별도 page* 를 `select_page` 한 상태라야 `dialogAction`/`handle_dialog` 로 잡힌다**(§0-1 — 이거 몰라 한참 헤맴) ⑥ **결재상신은 사용자가 직접, 신청서 하나 완성될 때마다 상신 안내**(§0-0 9). (전각공백/괄호 예금주 통과, 공휴일 제약도 오인이었음.) (RPA 폴더 업로드 경로와 별개의 '직접 작성' 경로)
+- `references/tax_invoice_payment.md` — ⭐ **세금계산서 직접 지급신청서 자동작성**(fam_0701 일반 → fam_0702: 영수증함 매핑·적요·계정 popBudgList·사용구분·검수 연결·통장표기 KIST_·행추가 묶음·첨부·계좌검증·상신까지 **2026-07-08 end-to-end 실증 완료** — WIP 해제). ⭐⭐ **`§0-0 실전 순서` + `§0-1 확인창(dialog) 처리` 먼저 읽기**. 핵심 6: ① **브라우저는 한 채널로 끝까지 — 기본 Claude in Chrome(평소 창, 로컬 경로 첨부·팝업 창 confirm/alert 잠깐 교체), 없을 때만 chrome-devtools**(§0-0 1·§0-1·§9-1-0) ② **과제 다르면 신청서 분리 — `bt_reset` 금지→`bt_close` 후 `doNew`**(§0-0 5·§10) ③ **첨부 = chrome-devtools `upload_file`+`_input_node` adoptNode**(§9-1-A, gfn_upload 후 ds_files=0이면 재시도) ④ **계좌 실명검증 = `import2` divForm 컨텍스트, `TRANSFERSTAT_DESC='정상처리'`**(§8-0, 상신 필수·`Static00` 부정확) ⑤ 🔴 **저장·계좌검증 확인창은 fam_0702 *별도 page* 를 `select_page` 한 상태라야 `dialogAction`/`handle_dialog` 로 잡힌다**(§0-1 — 이거 몰라 한참 헤맴) ⑥ **결재상신은 사용자가 직접, 신청서 하나 완성될 때마다 상신 안내**(§0-0 9) ⑦ **상신 때 "팝업차단을 해제하시기 바랍니다" = 광고차단 확장 프로그램**(§0-4, 크롬 팝업 설정 아님). (전각공백/괄호 예금주 통과, 공휴일 제약도 오인이었음.) (RPA 폴더 업로드 경로와 별개의 '직접 작성' 경로)
 - `references/kist_portal_fetch.md` — 통합정보 fetch backend 명세(endpoint·ds_search·authTk·함정·좌표 fallback).
 - `references/dooray_folder.md` — 행정원 폴더 조회(링크/이름검색·본부약어·캐시·성능).
 - `references/dooray_wiki.md` — 비목·규정 wiki 실시간 검색.
