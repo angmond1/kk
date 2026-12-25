@@ -100,7 +100,7 @@ P.doDecision();
 
 ⚠️ **직접 `setColumn` 우회 절대 금지** — NEXACRO 내부검증 alert(`"2E11111=33-523/17-448/09-523/90-448"`)로 거부됨. 반드시 `openBudgPopup()` 정식 경로로 띄우고 `doDecision()` 콜백 경유 (window.opener 생존).
 
-### 7) 통장표기 (`dpstDispNm` + killfocus 동기화 필수)
+### 7) 통장표기 (`dpstDispNm` + killfocus 동기화 필수 — **행마다**)
 5단 중첩 `F.import2.useGroup.switch2.case1.dpstDispNm` (binddataset 없는 직접입력 컴포넌트).
 
 ```js
@@ -173,7 +173,7 @@ C.rd_UseType_onitemchanged.call(C, rdUseType, {fromobject:rdUseType, postvalue:"
 
 ##### ⭐ 2026-11-10 변경 — KIST 미참여자는 내부란 (재무팀 안내 「'내부 미참여자' 입력 방식 변경」)
 - 현행: **KIST 직원 미참여자 → 내부란에 넣고 참여 여부에서 '미참여자' 선택**. 외부기관 미참여자는 기존과 같이 외부란. 사유: 내부 직원의 출장 식비 공제 확인. 적용: **2026-11-10 신규 작성 지급신청서부터**(작성일 기준).
-- 2026-11-29 확인: 내부 grid 에 `PROJJOINYN` 칸이 있고, 참여연구원은 등록 때 `Y` 로 자동 채워진다(코드표 `ds_codeFAM006`). **미참여 직원 등록(②·③)은 아직 실측 전** — 그 경우가 처음 나오면 아래 정찰로 확인하고 이 절을 고친다(그 전까지 추측으로 컬럼을 채우지 않는다):
+- 2026-11-29·12-24 확인: 내부 grid 에 `PROJJOINYN` 칸이 있고, 참여연구원은 등록 때 `Y` 로 자동 채워진다(코드표 `ds_codeFAM006`). **미참여 직원 등록(②·③)은 아직 실측 전** — 그 경우가 처음 나오면 아래 정찰로 확인하고 이 절을 고친다(그 전까지 추측으로 컬럼을 채우지 않는다):
   ```js
   // 회의록 팝업 C 가 열린 상태에서: 내부 grid 컬럼과 코드표 데이터셋 찾기
   const g=C.ds_datagrid1, cols=[]; for(let i=0;i<g.getColCount();i++) cols.push(g.getColID(i));
@@ -314,7 +314,8 @@ F.bt_approval_onclick.call(F, null, {});
 - **같은날 식당+카페 연달아 사용** = 동일 상신건에 묶음(1건처럼).
 - ⚠️⚠️ **행 전환(fam_0704_02) = `F.ds_rqstGrid.set_rowposition(i); F.rqstGrid_oncellclick.call(F,F.rqstGrid,{row:i});`** — 핸들러가 `this.curRow = e.row` 후 `doGetDesp()` 로 **`ds_temp_popup_CONFERENCE`(회의록 팝업 인자)** 를 그 행 카드로 채운다. `{}` 를 넘기면 curRow 가 undefined 가 되어 **회의록 버튼이 직전 행 카드의 회의록을 연다**(2026-09-24 실측: 9/4 행에서 9/1 카드 회의록이 열림). fam_0703_02(연구비)는 closure curRow 라 `{}` 로도 되지만, **양쪽 다 `{row:i}` 를 넘기는 것으로 통일**.
 - 회의록 팝업을 연 뒤 입력 전에 **가드**: `C.ds_param.getColumn(0,'CARDUSEMGRNO') === F.ds_rqstGrid.getColumn(i,'CARDUSEMGRNO')` 이고 `C.ds_SAVE.CONFERENCEPERPOSE` 가 비어 있을 때만 입력. 아니면 그대로 닫고(`C.bt_close_onclick.call(C,C.bt_close,{})`) 행 전환부터 다시.
-- CONFERENCENO 는 법인카드도 **지급신청서당 1개**(행끼리 공유, 2026-09-24 두 행이 같은 번호). 통장표기(`import2.ds_main_DPST.DPSTDISPNM`)도 문서당 1개(첫 행 가맹점명)라 행마다 넣을 필요 없음.
+- CONFERENCENO 는 법인카드도 **지급신청서당 1개**(행끼리 공유, 2026-09-24 두 행이 같은 번호).
+- ⚠️ **통장표기는 행마다 넣는다**(2026-12-24 실측): 2행 신청서에서 첫 행만 넣고 저장하면 `2번째 [계정:과제명]의 [계좌] 통장표기를 입력하여 주시기 바랍니다.` 로 거부된다. 행추가 → 카드매핑 → 계정까지 끝낸 뒤 **그 행이 현재 행일 때** §7(`dpstDispNm` set_value + killfocus)을 그 행 가맹점명으로 다시 한다. 화면·`import2.ds_main_DPST` 는 현재 행 값만 보여 주므로, 저장 직전 확인은 행별 `ds_rqstGrid.DESP_LIST` 의 첫 묶음(`D@@…@@가맹점명##`) 끝 값이 비어 있지 않은지로 한다. (옛 메모 '문서당 1개라 행마다 넣을 필요 없음'은 틀렸다.)
 
 ### 결재선 (gw 전자결재 별도 창, 사용자 직접)
 - **계정책임자(과제) 무조건 결재선 포함**. 계정책임자 = 화면 회계구분 아랫칸 (== `F.ds_rqstGrid.getColumn(0,"RDSBJEMPNM")`).
@@ -432,5 +433,5 @@ C.fileDiv2.gfn_upload("", "fn_endFileCallBack1", "ds_file", "RQST_NO="+rqst, "02
 | 6 | 둘째 행에서 회의록을 열었는데 첫 행 카드 회의록이 열림 | `rqstGrid_oncellclick` 에 `{}` → `this.curRow=e.row` undefined → `ds_temp_popup_CONFERENCE` 가 이전 행 그대로 | `{row:i}` 전달 + 입력 전 `ds_param.CARDUSEMGRNO` 가드(가드가 잡아 오입력 0) |
 | 7 | `Object reference chain is too long` | 팝업 여는 호출이 식의 마지막 값 | 호출은 실행됨 → 재호출 금지, 마지막 값은 문자열 |
 | 8 | `doDecision()` 뒤 같은 식에서 `P.ds_main` 읽다 TypeError | popBudgList 가 닫혀 P 의 dataset 이 null | 결정 호출 뒤엔 P 를 읽지 말고 F.ds_rqstGrid 로 다음 호출에서 확인 |
-| 9 | 저장 직전 통장표기 컴포넌트 값이 빈칸으로 보임 | 화면 컴포넌트는 현재 행 기준 표시, 실제 값은 문서당 1개 `import2.ds_main_DPST.DPSTDISPNM` | 컴포넌트가 아니라 `ds_main_DPST` 로 확인(첫 행 가맹점명이면 OK) |
+| 9 | 저장 직전 통장표기 컴포넌트 값이 빈칸으로 보임 | 컴포넌트·`import2.ds_main_DPST` 는 현재 행 값만 표시 — 빈칸이면 그 행은 실제로 안 넣은 것일 수 있다 | 행마다 통장표기를 넣고, 행별 `DESP_LIST` 첫 묶음 끝 값(가맹점명)으로 확인('한 상신에 행추가' 절, 2026-12-24 정정) |
 | 10 | 회의시간 제안하려는데 fam_0711 결과에 시각 없음 | USETIME 은 fam_0704_02 영수증함에만 | 사용자 답 직후 doNew 로 영수증함 USETIME 을 먼저 읽고 질문을 한 번에 |
