@@ -173,19 +173,28 @@ C.rd_UseType_onitemchanged.call(C, rdUseType, {fromobject:rdUseType, postvalue:"
 
 ##### ⭐ 2026-11-10 변경 — KIST 미참여자는 내부란 (재무팀 안내 「'내부 미참여자' 입력 방식 변경」)
 - 현행: **KIST 직원 미참여자 → 내부란에 넣고 참여 여부에서 '미참여자' 선택**. 외부기관 미참여자는 기존과 같이 외부란. 사유: 내부 직원의 출장 식비 공제 확인. 적용: **2026-11-10 신규 작성 지급신청서부터**(작성일 기준).
-- 2026-11-29·12-24 확인: 내부 grid 에 `PROJJOINYN` 칸이 있고, 참여연구원은 등록 때 `Y` 로 자동 채워진다(코드표 `ds_codeFAM006`). **미참여 직원 등록(②·③)은 아직 실측 전** — 그 경우가 처음 나오면 아래 정찰로 확인하고 이 절을 고친다(그 전까지 추측으로 컬럼을 채우지 않는다):
+- ⛔ **화면이 넣어 주는 `Y` 를 참여 근거로 쓰지 않는다**(2026-12-26 실측, 소스 확인): 내부란에 이름을 등록하면 `fn_popupAfter` 가 **참여 여부와 상관없이 누구에게나** `PROJJOINYN`=`Y` 를 넣는다. 예전 거부 메시지는 주석 처리돼 더 이상 뜨지 않고, 외부란 등에 미참여자가 1명이라도 있으면 저장도 그대로 통과한다 → 그냥 두면 미참여자가 참여연구원으로 올라간다.
+- ⭐ **등록이 끝나면 저장 전에 한 사람씩 서버에 실제 참여 여부를 조회해 `Y`/`N` 을 다시 넣는다**(화면 저장 검증 `doChkPartiCount` 가 쓰는 조회와 같음, 읽기 전용·동기 호출). 행마다(카드마다) 회의록을 열 때마다 반복한다:
   ```js
-  // 회의록 팝업 C 가 열린 상태에서: 내부 grid 컬럼과 코드표 데이터셋 찾기
-  const g=C.ds_datagrid1, cols=[]; for(let i=0;i<g.getColCount();i++) cols.push(g.getColID(i));
-  const codes=Object.keys(C).filter(k=>/^ds_code/i.test(k));
-  JSON.stringify({cols, codes})
+  const g=C.ds_datagrid1, d=C.ds_parti_chk, res=[];
+  d.setColumn(0,'BUDGSBJCD',C.ds_search.getColumn(0,'BUDGSBJCD'));   // ⚠️ 계정·사용일을 먼저 채운다 — 비우면 책임자까지 전원 N 으로 나온다
+  d.setColumn(0,'USEDYMD',C.ds_param.getColumn(0,'USEDYMD'));
+  for(let i=0;i<g.getRowCount();i++){
+    C.PARTIYN=''; d.setColumn(0,'PAYNO',g.getColumn(i,'PAYNO'));
+    C.gfn_tran(C,'doChkPartiYn','/mis/fam/fam0702/doChkPartiYn.do','ds_parti_chk','','','','',false);
+    if(C.PARTIYN) g.setColumn(i,'PROJJOINYN',C.PARTIYN);
+    res.push(g.getColumn(i,'KORNM')+' '+(C.PARTIYN||'조회 실패'));
+  }
+  res.join(' / ')
   ```
-  확인할 것: ① 참여 여부 칸 이름(외부의 `PROJJOINYN` 과 같은지)과 코드값 ② 미참여 직원을 KORNM 으로 등록할 때 예전 거부 메시지(`본 계정의 참여연구원이 아닙니다…`)가 아직 뜨는지·행이 지워지는지 ③ 저장 검증이 그 칸을 요구하는지. 화면이 예전 그대로(내부란 거부)면 사용자에게 알리고 재무팀 확인 — 옛 방식으로 몰래 돌아가지 않는다.
+  - 계정책임자가 `N` 이면 조회 인자가 빠진 것 → 믿지 말고 계정·사용일을 확인해 다시. `조회 실패` 가 있으면 저장하지 않는다.
+  - 저장 검증: 내부란 `PROJJOINYN` 이 비면 거부, 정부수탁(M·N·U) 등은 내부 `N` + 외부 `N` 합이 1명 이상이어야 통과.
+  - 참여/미참여 결과를 **저장 전에 사용자에게 보여 준다**. 전원 `Y` 면 미참여자가 없어 집행할 수 없다.
 - 옛 방식(2026-08-01~11-09 작성분) — 지금 쓰지 않는다: 미참여 KIST 직원은 내부에서 거부되어 외부란 회사명 `한국과학기술연구원` + `PROJJOINYN` N 으로 넣었다(아래 8/1 절의 거부·강등 설명은 그 시기 실측).
 
 ##### ⭐ 2026-08-01 규정변경 — 참여연구원 여부 (실증 2026-08-07)
 - 근거: 재무팀 공지 「국가연구개발사업 회의비 집행기준 완화 안내」(2026-08-04) — 모든 정산과제 과제 미참여자 1명 이상 필수, KIST 직원도 그 과제 미참여자면 미참여자로 센다(입력은 2026-11-10 작성분부터 내부란 + '미참여자', 위 절), 타 기관 외부참여연구원은 내부로 간주(입력은 외부란 + `PROJJOINYN` Y). 사례표 → `meeting_form.md`.
-- **KIST 소속이어도 해당 계정의 참여연구원이 아니면 내부에 넣을 수 없다.** 서버가 검증해 거부하며 행이 삭제된다.
+- (옛 방식 — 11-09 이전 작성분) KIST 소속이어도 해당 계정의 참여연구원이 아니면 내부에 넣을 수 없었다. 서버가 검증해 거부하며 행이 삭제됐다. **지금은 거부하지 않는다**(위 11-10 절).
   거부 메시지: `본 계정의 참여연구원이 아닙니다. 내부인원은 참여연구원만 등록 가능합니다.`
 - (옛 방식 — 11-09 이전 작성분) 참여연구원이 아닌 KIST 인원은 외부(`ds_datagrid2`)에 회사명 `한국과학기술연구원` 으로 넣었다. **현행은 위 11-10 절대로 내부란 + '미참여자'.**
 - `ds_datagrid2` 에 **`PROJJOINYN`(참여연구원 여부) 필수선택** 컬럼 신설. 코드표 = `C.ds_codeFAM006`
@@ -193,7 +202,8 @@ C.rd_UseType_onitemchanged.call(C, rdUseType, {fromobject:rdUseType, postvalue:"
 - 총원(**내부+외부 합계**)은 인원 하한 이상 — 사전결재를 연동하는 경우만 그 결재 인원과도 맞춘다(2026-11-10 작성분부터는 미참여 직원도 내부란에 그대로 두므로 총원 불변).
 
 ##### 내부 등록 (이름 → 사번 자동조회) — ⭐ 2026-09-24 재실측으로 정정
-`setColumn` 만으로는 조회가 돌지 않는다. 핸들러 소스는 `if(e.columnid=="KORNM") this.OpenInPeoplePopup();` 뿐이고,
+⭐ 2026-12-26 실측: `addRow` → **`set_rowposition(r)` 먼저** → `setColumn(r,"KORNM",이름)` 이면 조회가 **저절로 돈다**(1명이면 1~6초 뒤 PAYNO 채워짐). 이때 아래 핸들러를 또 부르면 `modalPopDiv_pop_fam_0703_02_4 already exists` 오류가 난다 → 6초쯤 기다려도 PAYNO 가 비고 팝업도 없을 때만 핸들러를 부른다.
+(2026-09-24 실측에서는 `setColumn` 만으로 조회가 돌지 않았다.) 핸들러 소스는 `if(e.columnid=="KORNM") this.OpenInPeoplePopup();` 뿐이고,
 `OpenInPeoplePopup` 은 **`ds_datagrid1.rowposition` 행의 KORNM** 으로 사원검색 팝업 `pop_fam_0703_02_4` 를 연다.
 ⚠️ `new nexacro.DSColChangeEventInfo(...)` 는 인자 매핑이 달라 `columnid` 에 이름값이 들어가 **아무 일도 안 일어난다**(2026-09-24 7명 전원 무반응). → **평범한 객체 `{columnid:'KORNM', row:r}`** 를 넘긴다.
 
@@ -202,8 +212,8 @@ const g = C.ds_datagrid1;
 const r = g.addRow(); g.setColumn(r, "KORNM", "김키키"); g.set_rowposition(r);   // rowposition 필수
 C.ds_datagrid1_oncolumnchanged.call(C, g, {columnid:"KORNM", row:r});
 // ⏱ 3초. 결과는 세 갈래:
-//  (a) 검색결과 1명 → 팝업 없이 자동 반영: PAYNO·DEPTNM 채워짐
-//  (b) 참여연구원 아님 → (11-09 이전 실측) gfn_msg "본 계정의 참여연구원이 아닙니다…" + 행은 이름만 남음 → 현행은 내부란에 두고 참여 여부 '미참여자'(11-10 절 정찰로 동작 확인)
+//  (a) 검색결과 1명 → 팝업 없이 자동 반영: PAYNO·DEPTNM 채워짐 + PROJJOINYN 은 무조건 Y → 11-10 절 서버 조회로 다시 넣는다
+//  (b) 참여연구원 아님 → 현행은 메시지 없이 (a) 와 똑같이 등록된다(옛: gfn_msg 거부 + 이름만 남음) → 11-10 절 서버 조회로만 구별된다
 //  (c) 검색결과 여러 행 → popupframes.pop_fam_0703_02_4 열림. P.ds_datagrid1 (KORNM/PAYNO/DEPTNM/EMPLCLSNM/PARTIYN/DUPLICATE_EAT_YN)
 //      에서 고를 행을 set_rowposition → P.datagrid1_oncelldblclick.call(P,P.datagrid1,{}) (= gfn_popupClose(행객체))
 //      ⚠️ 같은 사람이 여러 행이면 "조인 중복"이 아니라 출장 식비 공제(수입의뢰) 건마다 한 행일 수 있다 → 아래 「출장 중 식비 공제 행」 절. 동명 2인(예 학생연구원 PARTIYN Y / 별정직 N)이면 PARTIYN='Y' 쪽.
@@ -238,7 +248,7 @@ C.ds_datagrid1_oncolumnchanged.call(C, g, {columnid:"KORNM", row:r});
   C.ds_datagrid2.setColumn(r2,"PROJJOINYN","N");   // ★ 필수 (2026-08-01~)
 });
 ```
-> 💡 권장 흐름: KIST 직원은 하나씩 내부로 등록 → 참여연구원이 아니라고 나오면 내부란에 둔 채 참여 여부 '미참여자'(11-10 절). 외부로 강등하지 않는다(옛 방식).
+> 💡 권장 흐름: KIST 직원은 하나씩 내부로 등록 → 다 넣은 뒤 서버 조회로 참여 여부 `Y`/`N` 을 다시 넣는다(11-10 절). 외부로 강등하지 않는다(옛 방식).
 > 사전결재 연동(9-d)은 **내부 참석자가 1명 이상 있어야** 통과한다 (`1번째행의 내부참석자 정보를 선택하셔야 합니다`).
 
 #### 9-d) 사전결재 연동 (`button00_onclick` → `fam_0100_pop2`)
